@@ -71,6 +71,11 @@ def _b64url_encode(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
+def _b64url_decode(segment: str) -> bytes:
+    padding = "=" * (-len(segment) % 4)
+    return base64.urlsafe_b64decode(segment + padding)
+
+
 def _b64url_encode_json(data: dict[str, object]) -> str:
     return _b64url_encode(
         json.dumps(data, separators=(",", ":")).encode("utf-8")
@@ -105,3 +110,43 @@ def create_access_token(
         hashlib.sha256,
     ).digest()
     return f"{signing_input}.{_b64url_encode(signature)}"
+
+
+def decode_access_token(token: str) -> uuid.UUID:
+    """Validate an HS256 JWT signature and expiration, returning the subject UUID."""
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise ValueError("Invalid token format.")
+
+    try:
+        header = json.loads(_b64url_decode(parts[0]).decode("utf-8"))
+        claims = json.loads(_b64url_decode(parts[1]).decode("utf-8"))
+        actual_signature = _b64url_decode(parts[2])
+    except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Malformed token payload.") from exc
+
+    if not isinstance(header, dict) or header.get("alg") != "HS256":
+        raise ValueError("Unsupported JWT signing algorithm.")
+
+    signing_input = f"{parts[0]}.{parts[1]}"
+    expected_signature = hmac.new(
+        _get_jwt_secret_key().encode("utf-8"),
+        signing_input.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+    if not hmac.compare_digest(actual_signature, expected_signature):
+        raise ValueError("Invalid token signature.")
+
+    if not isinstance(claims, dict):
+        raise ValueError("Invalid token claims.")
+
+    exp = claims.get("exp")
+    if not isinstance(exp, (int, float)) or isinstance(exp, bool):
+        raise ValueError("Missing expiration claim.")
+    if time.time() >= exp:
+        raise ValueError("Token has expired.")
+
+    sub = claims.get("sub")
+    if not isinstance(sub, str):
+        raise ValueError("Missing subject claim.")
+    return uuid.UUID(sub)

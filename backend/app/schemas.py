@@ -1,7 +1,8 @@
-"""Pydantic request and response schemas for authentication."""
+"""Pydantic request and response schemas for authentication and events."""
 
 import re
 import uuid
+from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -48,3 +49,60 @@ class TokenResponse(BaseModel):
 
     access_token: str
     token_type: str = "bearer"
+
+
+class EventBase(BaseModel):
+    """Shared validation rules for creating and updating an event."""
+
+    code: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=255)
+    venue: str = Field(min_length=1, max_length=255)
+    category: str = Field(min_length=1, max_length=100)
+    date_time: datetime
+    ticket_price: float = Field(ge=0, allow_inf_nan=False)
+    available_seats: int = Field(ge=0)
+
+    @field_validator("code", "name", "venue", "category")
+    @classmethod
+    def reject_blank_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Field must not be empty or whitespace.")
+        return stripped
+
+    @field_validator("date_time")
+    @classmethod
+    def ensure_utc_timezone(cls, value: datetime) -> datetime:
+        # Normalize naive timestamps to UTC so PostgreSQL TIMESTAMPTZ comparisons are consistent.
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value
+
+
+class EventCreate(EventBase):
+    """Incoming payload for creating an event."""
+
+
+class EventUpdate(EventBase):
+    """Incoming payload for updating an event."""
+
+
+class EventRead(BaseModel):
+    """Public event representation returned by Event Management endpoints."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    venue: str
+    category: str
+    date_time: datetime
+    ticket_price: float
+    available_seats: int
+
+
+class AddSeatsRequest(BaseModel):
+    """Incoming payload for adding seat capacity to an event."""
+
+    seats: int = Field(gt=0)
