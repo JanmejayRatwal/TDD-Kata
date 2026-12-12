@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -131,6 +131,45 @@ def _escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _build_event_search_query(
+    *,
+    name: str | None,
+    venue: str | None,
+    category: str | None,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    min_price: Decimal | None,
+    max_price: Decimal | None,
+) -> Select[tuple[Event]]:
+    """Build the SQLAlchemy query for searching upcoming events."""
+    # Always restrict search results to upcoming events even if start_date is in the past.
+    now = datetime.now(timezone.utc)
+    stmt = select(Event).where(Event.date_time > now)
+
+    for column, term in ((Event.name, name), (Event.venue, venue)):
+        if term is not None and term.strip():
+            stmt = stmt.where(
+                column.ilike(f"%{_escape_like(term.strip())}%", escape="\\")
+            )
+
+    if category is not None and category.strip():
+        stmt = stmt.where(func.lower(Event.category) == category.strip().lower())
+
+    if start_date is not None:
+        stmt = stmt.where(Event.date_time >= start_date)
+
+    if end_date is not None:
+        stmt = stmt.where(Event.date_time <= end_date)
+
+    if min_price is not None:
+        stmt = stmt.where(Event.ticket_price >= min_price)
+
+    if max_price is not None:
+        stmt = stmt.where(Event.ticket_price <= max_price)
+
+    return stmt.order_by(Event.date_time.asc())
+
+
 # Registered before /{event_id} routes so FastAPI does not capture "search" as an ID.
 @router.get("/search", response_model=list[EventRead], status_code=status.HTTP_200_OK)
 def search_events(
@@ -164,36 +203,15 @@ def search_events(
             detail="min_price must not be greater than max_price.",
         )
 
-    # Always restrict search results to upcoming events even if start_date is in the past.
-    now = datetime.now(timezone.utc)
-    stmt = select(Event).where(Event.date_time > now)
-
-    if name is not None and name.strip():
-        stmt = stmt.where(
-            Event.name.ilike(f"%{_escape_like(name.strip())}%", escape="\\")
-        )
-
-    if venue is not None and venue.strip():
-        stmt = stmt.where(
-            Event.venue.ilike(f"%{_escape_like(venue.strip())}%", escape="\\")
-        )
-
-    if category is not None and category.strip():
-        stmt = stmt.where(func.lower(Event.category) == category.strip().lower())
-
-    if normalized_start is not None:
-        stmt = stmt.where(Event.date_time >= normalized_start)
-
-    if normalized_end is not None:
-        stmt = stmt.where(Event.date_time <= normalized_end)
-
-    if min_price is not None:
-        stmt = stmt.where(Event.ticket_price >= min_price)
-
-    if max_price is not None:
-        stmt = stmt.where(Event.ticket_price <= max_price)
-
-    stmt = stmt.order_by(Event.date_time.asc())
+    stmt = _build_event_search_query(
+        name=name,
+        venue=venue,
+        category=category,
+        start_date=normalized_start,
+        end_date=normalized_end,
+        min_price=min_price,
+        max_price=max_price,
+    )
     return list(db.scalars(stmt).all())
 
 
