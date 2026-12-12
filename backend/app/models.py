@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, Index, Integer, Numeric, String, Uuid, func
+from sqlalchemy import CheckConstraint, DateTime, Index, Integer, Numeric, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -36,5 +36,10 @@ class Event(Base):
     ticket_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     available_seats: Mapped[int] = mapped_column(Integer, nullable=False)
 
-    # Enforce case-insensitive uniqueness at the DB level while preserving code casing.
-    __table_args__ = (Index("uq_events_code_lower", func.lower(code), unique=True),)
+    # Enforce case-insensitive uniqueness and non-negative invariants at the DB level
+    # while preserving original code casing for display.
+    __table_args__ = (
+        Index("uq_events_code_lower", func.lower(code), unique=True),
+        CheckConstraint("ticket_price >= 0", name="ck_events_ticket_price_non_negative"),
+        CheckConstraint("available_seats >= 0", name="ck_events_available_seats_non_negative"),
+    )

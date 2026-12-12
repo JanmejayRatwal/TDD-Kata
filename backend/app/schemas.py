@@ -3,6 +3,7 @@
 import re
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -59,7 +60,8 @@ class EventBase(BaseModel):
     venue: str = Field(min_length=1, max_length=255)
     category: str = Field(min_length=1, max_length=100)
     date_time: datetime
-    ticket_price: float = Field(ge=0, allow_inf_nan=False)
+    # Validate monetary inputs as exact Decimal matching Numeric(10, 2) bounds.
+    ticket_price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     available_seats: int = Field(ge=0)
 
     @field_validator("code", "name", "venue", "category")

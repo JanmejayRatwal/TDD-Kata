@@ -44,6 +44,8 @@ def get_current_user(
 
 
 def _get_admin_emails() -> set[str]:
+    # Read dynamically on each request instead of caching so runtime or test
+    # environment overrides (e.g. monkeypatch) take effect immediately.
     raw_emails = os.getenv("ADMIN_EMAILS", "")
     return {email.strip().lower() for email in raw_emails.split(",") if email.strip()}
 

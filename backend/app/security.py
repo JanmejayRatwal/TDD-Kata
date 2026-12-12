@@ -1,6 +1,7 @@
 """Password hashing, password verification, and HS256 JWT helpers."""
 
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -72,8 +73,16 @@ def _b64url_encode(raw: bytes) -> str:
 
 
 def _b64url_decode(segment: str) -> bytes:
+    # Reject empty segments, embedded padding, or non-base64url characters rather than
+    # letting Python's default urlsafe_b64decode silently ignore invalid bytes.
+    if not segment or "=" in segment:
+        raise ValueError("Invalid base64url segment.")
     padding = "=" * (-len(segment) % 4)
-    return base64.urlsafe_b64decode(segment + padding)
+    return base64.b64decode(
+        (segment + padding).encode("ascii"),
+        altchars=b"-_",
+        validate=True,
+    )
 
 
 def _b64url_encode_json(data: dict[str, object]) -> str:
@@ -90,6 +99,14 @@ def _get_jwt_secret_key() -> str:
     return secret_key
 
 
+def _sign_hs256(signing_input: str) -> bytes:
+    return hmac.new(
+        _get_jwt_secret_key().encode("utf-8"),
+        signing_input.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+
+
 def create_access_token(
     subject: uuid.UUID,
     *,
@@ -104,11 +121,7 @@ def create_access_token(
         }
     )
     signing_input = f"{header_b64}.{payload_b64}"
-    signature = hmac.new(
-        _get_jwt_secret_key().encode("utf-8"),
-        signing_input.encode("ascii"),
-        hashlib.sha256,
-    ).digest()
+    signature = _sign_hs256(signing_input)
     return f"{signing_input}.{_b64url_encode(signature)}"
 
 
@@ -122,18 +135,14 @@ def decode_access_token(token: str) -> uuid.UUID:
         header = json.loads(_b64url_decode(parts[0]).decode("utf-8"))
         claims = json.loads(_b64url_decode(parts[1]).decode("utf-8"))
         actual_signature = _b64url_decode(parts[2])
-    except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (binascii.Error, ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError("Malformed token payload.") from exc
 
     if not isinstance(header, dict) or header.get("alg") != "HS256":
         raise ValueError("Unsupported JWT signing algorithm.")
 
     signing_input = f"{parts[0]}.{parts[1]}"
-    expected_signature = hmac.new(
-        _get_jwt_secret_key().encode("utf-8"),
-        signing_input.encode("ascii"),
-        hashlib.sha256,
-    ).digest()
+    expected_signature = _sign_hs256(signing_input)
     if not hmac.compare_digest(actual_signature, expected_signature):
         raise ValueError("Invalid token signature.")
 
