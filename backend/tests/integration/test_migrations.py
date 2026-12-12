@@ -98,6 +98,103 @@ def _reset_migration_schema(engine: Engine) -> None:
         )
 
 
+def _clear_database_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
+    for env_var in ("DATABASE_URL", "TEST_DATABASE_URL", "MIGRATION_TEST_DATABASE_URL"):
+        monkeypatch.delenv(env_var, raising=False)
+
+
+def test_get_migration_database_url_accepts_tdd_kata_migrations_test(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+    url = "postgresql+psycopg://postgres:postgres@localhost:5432/tdd_kata_migrations_test"
+    monkeypatch.setenv("MIGRATION_TEST_DATABASE_URL", url)
+
+    assert _get_migration_database_url() == url
+
+
+def test_get_migration_database_url_accepts_custom_migrations_test_suffix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+    url = "postgresql+psycopg://postgres:postgres@localhost:5432/events_migrations_test"
+    monkeypatch.setenv("MIGRATION_TEST_DATABASE_URL", url)
+
+    assert _get_migration_database_url() == url
+
+
+def test_get_migration_database_url_rejects_tdd_kata_test(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+    monkeypatch.setenv(
+        "MIGRATION_TEST_DATABASE_URL",
+        "postgresql+psycopg://postgres:postgres@localhost:5432/tdd_kata_test",
+    )
+
+    with pytest.raises(RuntimeError, match="_migrations_test"):
+        _get_migration_database_url()
+
+
+def test_get_migration_database_url_rejects_ordinary_database_without_suffix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+    monkeypatch.setenv(
+        "MIGRATION_TEST_DATABASE_URL",
+        "postgresql+psycopg://postgres:postgres@localhost:5432/tdd_kata_dev",
+    )
+
+    with pytest.raises(RuntimeError, match="_migrations_test"):
+        _get_migration_database_url()
+
+
+def test_get_migration_database_url_rejects_database_matching_database_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+    shared_url = "postgresql+psycopg://postgres:postgres@localhost:5432/app_migrations_test"
+    monkeypatch.setenv("DATABASE_URL", shared_url)
+    monkeypatch.setenv("MIGRATION_TEST_DATABASE_URL", shared_url)
+
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        _get_migration_database_url()
+
+
+def test_get_migration_database_url_rejects_database_matching_test_database_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+    shared_url = "postgresql+psycopg://postgres:postgres@localhost:5432/ci_migrations_test"
+    monkeypatch.setenv("TEST_DATABASE_URL", shared_url)
+    monkeypatch.setenv("MIGRATION_TEST_DATABASE_URL", shared_url)
+
+    with pytest.raises(RuntimeError, match="TEST_DATABASE_URL"):
+        _get_migration_database_url()
+
+
+def test_get_migration_database_url_rejects_non_postgresql_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+    monkeypatch.setenv(
+        "MIGRATION_TEST_DATABASE_URL",
+        "sqlite:///tdd_kata_migrations_test.db",
+    )
+
+    with pytest.raises(RuntimeError, match="PostgreSQL"):
+        _get_migration_database_url()
+
+
+def test_get_migration_database_url_rejects_missing_env_var(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_database_env_vars(monkeypatch)
+
+    with pytest.raises(RuntimeError, match="MIGRATION_TEST_DATABASE_URL"):
+        _get_migration_database_url()
+
+
 def test_alembic_configuration_and_package_are_present() -> None:
     """Fail explicitly in RED until Alembic is installed and configured."""
     missing = _missing_alembic_prerequisites()
