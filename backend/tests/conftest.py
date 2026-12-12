@@ -9,7 +9,8 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app import models as _models  # noqa: F401  # Register ORM models on Base.metadata.
+from app.database import Base, get_db
 from app.main import app
 
 
@@ -38,6 +39,8 @@ def test_engine() -> Generator[Engine, None, None]:
     # Reuse one engine/pool across tests for speed; pool_pre_ping guards against
     # dropped connections during longer test runs.
     engine = create_engine(get_test_database_url(), pool_pre_ping=True)
+    # Ensure ORM tables exist in the test database before opening test transactions.
+    Base.metadata.create_all(bind=engine)
     try:
         yield engine
     finally:

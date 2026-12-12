@@ -2,5 +2,7 @@
 
 from fastapi import FastAPI
 
-# Exposed as a minimal ASGI instance before routers or business logic are added.
+from app.routers.auth import router as auth_router
+
 app = FastAPI()
+app.include_router(auth_router)
