@@ -20,6 +20,8 @@ def get_database_url() -> str:
     return database_url
 
 
+# Cache engine and session factory lazily instead of initializing at import time
+# so importing app modules in tests works without DATABASE_URL when get_db is overridden.
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
     """Create and cache the shared SQLAlchemy engine."""

@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app import models as _models  # noqa: F401  # Register ORM models on Base.metadata.
 from app.database import Base, get_db
@@ -39,7 +39,8 @@ def test_engine() -> Generator[Engine, None, None]:
     # Reuse one engine/pool across tests for speed; pool_pre_ping guards against
     # dropped connections during longer test runs.
     engine = create_engine(get_test_database_url(), pool_pre_ping=True)
-    # Ensure ORM tables exist in the test database before opening test transactions.
+    # Ensure ORM tables exist once per session; drop_all is omitted so pre-existing
+    # tables in a dedicated test DB are left intact while rows roll back per test.
     Base.metadata.create_all(bind=engine)
     try:
         yield engine
@@ -59,19 +60,20 @@ def db_session(test_engine: Engine) -> Generator[Session, None, None]:
 
     # join_transaction_mode="create_savepoint" ensures session.commit() only
     # releases a nested SAVEPOINT rather than committing the outer transaction.
-    session = Session(
+    # autoflush/autocommit match app.database.get_session_factory().
+    test_session_factory = sessionmaker(
         bind=connection,
         join_transaction_mode="create_savepoint",
+        autoflush=False,
+        autocommit=False,
     )
+    session = test_session_factory()
 
     def override_get_db() -> Generator[Session, None, None]:
         # Bind endpoint requests to the same connection (and outer transaction)
         # with a separate Session so test assertions query PostgreSQL directly
         # instead of reading stale objects from a shared identity map.
-        with Session(
-            bind=connection,
-            join_transaction_mode="create_savepoint",
-        ) as app_session:
+        with test_session_factory() as app_session:
             yield app_session
 
     # Preserve any pre-existing override rather than wiping all overrides on teardown.
