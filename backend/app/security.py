@@ -8,6 +8,7 @@ import os
 import secrets
 import time
 import uuid
+from functools import lru_cache
 
 # Use Python's built-in scrypt KDF to avoid extra hashing dependencies while
 # embedding parameters in the digest for verification.
@@ -44,22 +45,36 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         n, r, p = int(n_str), int(r_str), int(p_str)
         salt = base64.b64decode(salt_b64.encode("ascii"), validate=True)
         expected_key = base64.b64decode(key_b64.encode("ascii"), validate=True)
+        if not expected_key:
+            return False
+        derived_key = hashlib.scrypt(
+            plain_password.encode("utf-8"),
+            salt=salt,
+            n=n,
+            r=r,
+            p=p,
+            dklen=len(expected_key),
+        )
     except (ValueError, TypeError):
         return False
 
-    derived_key = hashlib.scrypt(
-        plain_password.encode("utf-8"),
-        salt=salt,
-        n=n,
-        r=r,
-        p=p,
-        dklen=len(expected_key),
-    )
     return hmac.compare_digest(derived_key, expected_key)
+
+
+@lru_cache(maxsize=1)
+def get_dummy_password_hash() -> str:
+    """Return a cached scrypt digest used to equalize login timing on unknown emails."""
+    return hash_password(secrets.token_hex(16))
 
 
 def _b64url_encode(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64url_encode_json(data: dict[str, object]) -> str:
+    return _b64url_encode(
+        json.dumps(data, separators=(",", ":")).encode("utf-8")
+    )
 
 
 def _get_jwt_secret_key() -> str:
@@ -76,16 +91,12 @@ def create_access_token(
     expires_in_seconds: int = _DEFAULT_ACCESS_TOKEN_EXPIRE_SECONDS,
 ) -> str:
     """Issue an HS256-signed JWT containing the user's UUID in sub and an exp claim."""
-    header = {"alg": "HS256", "typ": "JWT"}
-    payload = {
-        "sub": str(subject),
-        "exp": int(time.time()) + expires_in_seconds,
-    }
-    header_b64 = _b64url_encode(
-        json.dumps(header, separators=(",", ":")).encode("utf-8")
-    )
-    payload_b64 = _b64url_encode(
-        json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    header_b64 = _b64url_encode_json({"alg": "HS256", "typ": "JWT"})
+    payload_b64 = _b64url_encode_json(
+        {
+            "sub": str(subject),
+            "exp": int(time.time()) + expires_in_seconds,
+        }
     )
     signing_input = f"{header_b64}.{payload_b64}"
     signature = hmac.new(

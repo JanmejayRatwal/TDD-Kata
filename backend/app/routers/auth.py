@@ -10,9 +10,23 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.schemas import TokenResponse, UserCreate, UserLogin, UserRead
-from app.security import create_access_token, hash_password, verify_password
+from app.security import (
+    create_access_token,
+    get_dummy_password_hash,
+    hash_password,
+    verify_password,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+def _normalize_email(email: str) -> str:
+    """Canonicalize emails so registration and login share case-insensitive matching."""
+    return email.strip().lower()
+
+
+def _get_user_by_email(db: Session, normalized_email: str) -> User | None:
+    return db.scalar(select(User).where(func.lower(User.email) == normalized_email))
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
@@ -21,13 +35,9 @@ def register_user(
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
     """Register a new user account with case-insensitive email uniqueness."""
-    # Normalize email to lowercase so case variants cannot create duplicate accounts.
-    normalized_email = payload.email.strip().lower()
+    normalized_email = _normalize_email(payload.email)
 
-    existing_user = db.scalar(
-        select(User).where(func.lower(User.email) == normalized_email)
-    )
-    if existing_user is not None:
+    if _get_user_by_email(db, normalized_email) is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Email is already registered.",
@@ -42,7 +52,7 @@ def register_user(
     try:
         db.commit()
     except IntegrityError as exc:
-        # Handle concurrent registrations racing past the pre-insert check.
+        # Roll back the failed transaction and map concurrent unique-email races to 409.
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -60,12 +70,16 @@ def login_user(
     db: Annotated[Session, Depends(get_db)],
 ) -> TokenResponse:
     """Authenticate credentials and issue an HS256 Bearer access token."""
-    normalized_email = payload.email.strip().lower()
-    user = db.scalar(select(User).where(func.lower(User.email) == normalized_email))
+    normalized_email = _normalize_email(payload.email)
+    user = _get_user_by_email(db, normalized_email)
 
-    # Return the same 401 response for unknown emails and wrong passwords to avoid
-    # leaking whether an account exists.
-    if user is None or not verify_password(payload.password, user.hashed_password):
+    # Always run scrypt verification (even for unknown emails) and return the same
+    # 401 response so account existence cannot be inferred via timing or status.
+    password_hash = (
+        user.hashed_password if user is not None else get_dummy_password_hash()
+    )
+    password_valid = verify_password(payload.password, password_hash)
+    if user is None or not password_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
