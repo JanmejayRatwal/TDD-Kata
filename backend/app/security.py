@@ -1,16 +1,22 @@
-"""Password hashing helpers using Python's standard library."""
+"""Password hashing, password verification, and HS256 JWT helpers."""
 
 import base64
 import hashlib
+import hmac
+import json
+import os
 import secrets
+import time
+import uuid
 
 # Use Python's built-in scrypt KDF to avoid extra hashing dependencies while
-# embedding parameters in the digest for future verification.
+# embedding parameters in the digest for verification.
 _SALT_BYTES = 16
 _SCRYPT_N = 16384
 _SCRYPT_R = 8
 _SCRYPT_P = 1
 _SCRYPT_DKLEN = 32
+_DEFAULT_ACCESS_TOKEN_EXPIRE_SECONDS = 1800
 
 
 def hash_password(password: str) -> str:
@@ -27,3 +33,64 @@ def hash_password(password: str) -> str:
     salt_b64 = base64.b64encode(salt).decode("ascii")
     key_b64 = base64.b64encode(derived_key).decode("ascii")
     return f"scrypt${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}${salt_b64}${key_b64}"
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a plaintext password against a stored scrypt digest in constant time."""
+    try:
+        algorithm, n_str, r_str, p_str, salt_b64, key_b64 = hashed_password.split("$")
+        if algorithm != "scrypt":
+            return False
+        n, r, p = int(n_str), int(r_str), int(p_str)
+        salt = base64.b64decode(salt_b64.encode("ascii"), validate=True)
+        expected_key = base64.b64decode(key_b64.encode("ascii"), validate=True)
+    except (ValueError, TypeError):
+        return False
+
+    derived_key = hashlib.scrypt(
+        plain_password.encode("utf-8"),
+        salt=salt,
+        n=n,
+        r=r,
+        p=p,
+        dklen=len(expected_key),
+    )
+    return hmac.compare_digest(derived_key, expected_key)
+
+
+def _b64url_encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _get_jwt_secret_key() -> str:
+    # Require explicit configuration instead of falling back to an insecure default secret.
+    secret_key = os.getenv("JWT_SECRET_KEY")
+    if not secret_key:
+        raise RuntimeError("JWT_SECRET_KEY environment variable is not set.")
+    return secret_key
+
+
+def create_access_token(
+    subject: uuid.UUID,
+    *,
+    expires_in_seconds: int = _DEFAULT_ACCESS_TOKEN_EXPIRE_SECONDS,
+) -> str:
+    """Issue an HS256-signed JWT containing the user's UUID in sub and an exp claim."""
+    header = {"alg": "HS256", "typ": "JWT"}
+    payload = {
+        "sub": str(subject),
+        "exp": int(time.time()) + expires_in_seconds,
+    }
+    header_b64 = _b64url_encode(
+        json.dumps(header, separators=(",", ":")).encode("utf-8")
+    )
+    payload_b64 = _b64url_encode(
+        json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    )
+    signing_input = f"{header_b64}.{payload_b64}"
+    signature = hmac.new(
+        _get_jwt_secret_key().encode("utf-8"),
+        signing_input.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+    return f"{signing_input}.{_b64url_encode(signature)}"
