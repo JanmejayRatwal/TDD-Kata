@@ -2,9 +2,10 @@
 
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -115,6 +116,84 @@ def list_upcoming_events(
         .where(Event.date_time > now)
         .order_by(Event.date_time.asc())
     )
+    return list(db.scalars(stmt).all())
+
+
+def _normalize_utc(value: datetime) -> datetime:
+    # Align naive query timestamps with TIMESTAMPTZ values stored in UTC.
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
+
+def _escape_like(term: str) -> str:
+    # Escape SQL LIKE wildcards so literal %, _, and \ in search text match literally.
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# Registered before /{event_id} routes so FastAPI does not capture "search" as an ID.
+@router.get("/search", response_model=list[EventRead], status_code=status.HTTP_200_OK)
+def search_events(
+    db: Annotated[Session, Depends(get_db)],
+    _: Annotated[User, Depends(get_current_user)],
+    name: Annotated[str | None, Query()] = None,
+    venue: Annotated[str | None, Query()] = None,
+    category: Annotated[str | None, Query()] = None,
+    start_date: Annotated[datetime | None, Query()] = None,
+    end_date: Annotated[datetime | None, Query()] = None,
+    min_price: Annotated[Decimal | None, Query(ge=0)] = None,
+    max_price: Annotated[Decimal | None, Query(ge=0)] = None,
+) -> list[Event]:
+    """Search and filter upcoming events using SQLAlchemy predicates (authenticated users)."""
+    normalized_start = _normalize_utc(start_date) if start_date is not None else None
+    normalized_end = _normalize_utc(end_date) if end_date is not None else None
+
+    if (
+        normalized_start is not None
+        and normalized_end is not None
+        and normalized_start > normalized_end
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="start_date must not be later than end_date.",
+        )
+
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="min_price must not be greater than max_price.",
+        )
+
+    # Always restrict search results to upcoming events even if start_date is in the past.
+    now = datetime.now(timezone.utc)
+    stmt = select(Event).where(Event.date_time > now)
+
+    if name is not None and name.strip():
+        stmt = stmt.where(
+            Event.name.ilike(f"%{_escape_like(name.strip())}%", escape="\\")
+        )
+
+    if venue is not None and venue.strip():
+        stmt = stmt.where(
+            Event.venue.ilike(f"%{_escape_like(venue.strip())}%", escape="\\")
+        )
+
+    if category is not None and category.strip():
+        stmt = stmt.where(func.lower(Event.category) == category.strip().lower())
+
+    if normalized_start is not None:
+        stmt = stmt.where(Event.date_time >= normalized_start)
+
+    if normalized_end is not None:
+        stmt = stmt.where(Event.date_time <= normalized_end)
+
+    if min_price is not None:
+        stmt = stmt.where(Event.ticket_price >= min_price)
+
+    if max_price is not None:
+        stmt = stmt.where(Event.ticket_price <= max_price)
+
+    stmt = stmt.order_by(Event.date_time.asc())
     return list(db.scalars(stmt).all())
 
 
