@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import { fetchUpcomingEvents, searchEvents } from '../api/events';
 import type { EventResponse, EventSearchParams } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { AppHeader } from '../components/AppHeader';
 import { EventCard } from '../components/EventCard';
 import { EventSearchForm } from '../components/EventSearchForm';
 import { getErrorMessage } from '../utils/errors';
@@ -78,30 +79,12 @@ export function EventsDashboardPage() {
     void loadUpcomingEvents();
   }
 
-  function handleLogout() {
-    logout();
-    navigate('/login', { replace: true });
-  }
-
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Upcoming Events</h1>
-            <p className="text-sm text-slate-600">
-              Browse and filter available events to book your tickets.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Log out
-          </button>
-        </div>
-      </header>
+      <AppHeader
+        title="Upcoming Events"
+        subtitle="Browse and filter available events to book your tickets."
+      />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <EventSearchForm

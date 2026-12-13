@@ -1,5 +1,10 @@
 import { apiRequest } from './client';
-import type { EventResponse, EventSearchParams } from './types';
+import type {
+  AddSeatsPayload,
+  EventResponse,
+  EventSearchParams,
+  EventWritePayload,
+} from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -83,4 +88,51 @@ export async function searchEvents(params: EventSearchParams): Promise<EventResp
   const path = queryString ? `/api/events/search?${queryString}` : '/api/events/search';
   const payload = await apiRequest<unknown>(path);
   return parseEventsResponse(payload);
+}
+
+function parseSingleEventResponse(payload: unknown): EventResponse {
+  if (!isValidEvent(payload)) {
+    throw new Error('Received invalid or unexpected event data from the server.');
+  }
+  return payload;
+}
+
+/** Creates a new event (admin only) via POST /api/events. */
+export async function createEvent(payload: EventWritePayload): Promise<EventResponse> {
+  const response = await apiRequest<unknown>('/api/events', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseSingleEventResponse(response);
+}
+
+/** Updates an existing event (admin only) via PUT /api/events/{eventId}. */
+export async function updateEvent(
+  eventId: string,
+  payload: EventWritePayload,
+): Promise<EventResponse> {
+  const response = await apiRequest<unknown>(`/api/events/${eventId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return parseSingleEventResponse(response);
+}
+
+/** Deletes an event (admin only) via DELETE /api/events/{eventId}. */
+export function deleteEvent(eventId: string): Promise<void> {
+  return apiRequest<void>(`/api/events/${eventId}`, {
+    method: 'DELETE',
+  });
+}
+
+/** Increases available seats for an event (admin only) via POST /api/events/{eventId}/add-seats. */
+export async function addEventSeats(
+  eventId: string,
+  payload: AddSeatsPayload,
+): Promise<EventResponse> {
+  const response = await apiRequest<unknown>(`/api/events/${eventId}/add-seats`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseSingleEventResponse(response);
 }

@@ -1,17 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { EventResponse } from '../api/types';
-
-function formatEventDate(dateTime: string): string {
-  const parsed = new Date(dateTime);
-  if (Number.isNaN(parsed.getTime())) {
-    return dateTime;
-  }
-  return new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(parsed);
-}
+import { formatCurrency, formatUtcDateTime } from '../utils/formatters';
 
 export function EventCard({ event }: { event: EventResponse }) {
   return (
@@ -33,12 +22,12 @@ export function EventCard({ event }: { event: EventResponse }) {
           </div>
           <div className="flex justify-between gap-2">
             <dt className="font-medium text-slate-700">Date &amp; Time:</dt>
-            <dd className="text-right">{formatEventDate(event.date_time)}</dd>
+            <dd className="text-right">{formatUtcDateTime(event.date_time)}</dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="font-medium text-slate-700">Price:</dt>
             <dd className="text-right font-semibold text-slate-900">
-              ${event.ticket_price.toFixed(2)}
+              {formatCurrency(event.ticket_price)}
             </dd>
           </div>
           <div className="flex justify-between gap-2">

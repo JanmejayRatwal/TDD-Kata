@@ -1,9 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { EventBookingPlaceholderPage } from './pages/EventBookingPlaceholderPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { BookEventPage } from './pages/BookEventPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 function RootRedirect() {
@@ -30,7 +32,23 @@ export function AppRoutes() {
           path="/events/:eventId/book"
           element={
             <ProtectedRoute>
-              <EventBookingPlaceholderPage />
+              <BookEventPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/bookings"
+          element={
+            <ProtectedRoute>
+              <MyBookingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminDashboardPage />
             </ProtectedRoute>
           }
         />
