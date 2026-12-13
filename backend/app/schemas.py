@@ -7,6 +7,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.models import BookingStatus
+
 # Practical email check avoiding external email-validator dependency while rejecting
 # missing local/domain parts, consecutive dots, or leading/trailing dots in host.
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@([^@\s.]+\.)+[^@\s.]+$")
@@ -108,3 +110,23 @@ class AddSeatsRequest(BaseModel):
     """Incoming payload for adding seat capacity to an event."""
 
     seats: int = Field(gt=0)
+
+
+class BookingCreate(BaseModel):
+    """Incoming payload for booking tickets for an event."""
+
+    tickets: int = Field(gt=0)
+
+
+class BookingRead(BaseModel):
+    """Public booking representation returned by booking and history endpoints."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    event_id: uuid.UUID
+    tickets: int
+    total_price: float
+    status: BookingStatus
+    created_at: datetime
