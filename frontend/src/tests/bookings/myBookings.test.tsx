@@ -79,7 +79,7 @@ describe('My Bookings and Cancellation (/bookings)', () => {
     expect(screen.getByText(/298\.50/)).toBeInTheDocument();
     expect(screen.getByText(/confirmed/i)).toBeInTheDocument();
     expect(screen.getByText(/cancelled/i)).toBeInTheDocument();
-    expect(screen.getByText(/Dec 13, 2026|2026/i)).toBeInTheDocument();
+    expect(screen.getByText(/Dec 13, 2026/i)).toBeInTheDocument();
 
     const bookingsCalls = fetchSpy.mock.calls.filter(([url]) =>
       String(url).endsWith('/api/bookings/me'),
