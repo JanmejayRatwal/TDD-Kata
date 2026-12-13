@@ -50,11 +50,16 @@ def _get_admin_emails() -> set[str]:
     return {email.strip().lower() for email in raw_emails.split(",") if email.strip()}
 
 
+def is_admin_email(email: str) -> bool:
+    """Return whether an email belongs to the server-configured ADMIN_EMAILS allowlist."""
+    return email.strip().lower() in _get_admin_emails()
+
+
 def require_admin(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     """Restrict access to authenticated users designated in ADMIN_EMAILS."""
-    if current_user.email.strip().lower() not in _get_admin_emails():
+    if not is_admin_email(current_user.email):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin privileges are required.",

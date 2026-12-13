@@ -12,7 +12,7 @@ export interface AppHeaderProps {
  */
 export function AppHeader({ title, subtitle }: AppHeaderProps) {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { isAdmin, logout } = useAuth();
 
   function handleLogout() {
     logout();
@@ -40,12 +40,14 @@ export function AppHeader({ title, subtitle }: AppHeaderProps) {
           >
             My Tickets
           </Link>
-          <Link
-            to="/admin"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Admin
-          </Link>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Admin
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleLogout}

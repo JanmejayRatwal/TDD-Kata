@@ -3,6 +3,7 @@ import { clearStoredToken, getStoredToken } from '../api/client';
 interface JwtPayload {
   sub?: unknown;
   exp?: unknown;
+  is_admin?: unknown;
 }
 
 function decodeBase64UrlJson(segment: string): unknown {
@@ -15,17 +16,14 @@ function decodeBase64UrlJson(segment: string): unknown {
   return JSON.parse(decoded);
 }
 
-/**
- * Validates that a JWT has 3 base64url segments, a string `sub` claim, and an unexpired `exp`.
- */
-export function isValidJwtToken(token: string | null): token is string {
+function parseValidJwtPayload(token: string | null): JwtPayload | null {
   if (!token) {
-    return false;
+    return null;
   }
 
   const parts = token.split('.');
   if (parts.length !== 3 || parts.some((part) => part.length === 0)) {
-    return false;
+    return null;
   }
 
   try {
@@ -37,21 +35,40 @@ export function isValidJwtToken(token: string | null): token is string {
       typeof payload !== 'object' ||
       payload === null
     ) {
-      return false;
+      return null;
     }
 
     if (typeof payload.sub !== 'string' || !payload.sub.trim()) {
-      return false;
+      return null;
     }
 
     if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
-      return false;
+      return null;
     }
 
-    return payload.exp * 1000 > Date.now();
+    if (payload.exp * 1000 <= Date.now()) {
+      return null;
+    }
+
+    return payload;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * Validates that a JWT has 3 base64url segments, a string `sub` claim, and an unexpired `exp`.
+ */
+export function isValidJwtToken(token: string | null): token is string {
+  return parseValidJwtPayload(token) !== null;
+}
+
+/**
+ * Returns true only when the token is valid, unexpired, and explicitly carries `is_admin: true`.
+ */
+export function isAdminJwtToken(token: string | null): boolean {
+  const payload = parseValidJwtPayload(token);
+  return payload !== null && payload.is_admin === true;
 }
 
 /**

@@ -167,7 +167,7 @@ describe('End-to-End Frontend Integration Journeys', () => {
 
   it('reflects admin event create, update, seat addition, and deletion on the user dashboard', async () => {
     const user = userEvent.setup();
-    const adminToken = makeTestJwt();
+    const adminToken = makeTestJwt({ is_admin: true });
     const eventsStore: EventResponse[] = [];
     const createdId = '77777777-7777-7777-7777-777777777777';
 

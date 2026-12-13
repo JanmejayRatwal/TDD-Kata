@@ -110,14 +110,16 @@ def _sign_hs256(signing_input: str) -> bytes:
 def create_access_token(
     subject: uuid.UUID,
     *,
+    is_admin: bool = False,
     expires_in_seconds: int = _DEFAULT_ACCESS_TOKEN_EXPIRE_SECONDS,
 ) -> str:
-    """Issue an HS256-signed JWT containing the user's UUID in sub and an exp claim."""
+    """Issue an HS256-signed JWT containing sub, exp, and server-derived is_admin."""
     header_b64 = _b64url_encode_json({"alg": "HS256", "typ": "JWT"})
     payload_b64 = _b64url_encode_json(
         {
             "sub": str(subject),
             "exp": int(time.time()) + expires_in_seconds,
+            "is_admin": bool(is_admin),
         }
     )
     signing_input = f"{header_b64}.{payload_b64}"

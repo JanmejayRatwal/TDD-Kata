@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import is_admin_email
 from app.models import User
 from app.schemas import TokenResponse, UserCreate, UserLogin, UserRead
 from app.security import (
@@ -86,5 +87,6 @@ def login_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    access_token = create_access_token(user.id)
+    # Derive is_admin exclusively from DB user email + server ADMIN_EMAILS allowlist.
+    access_token = create_access_token(user.id, is_admin=is_admin_email(user.email))
     return TokenResponse(access_token=access_token, token_type="bearer")

@@ -43,14 +43,20 @@ function toBase64Url(value: object): string {
 /**
  * Creates a syntactically valid unsigned test JWT string matching backend claim keys.
  */
-export function makeTestJwt(overrides: { sub?: string; exp?: number; iat?: number } = {}): string {
+export function makeTestJwt(
+  overrides: { sub?: string; exp?: number; iat?: number; is_admin?: boolean } = {},
+): string {
   const nowSeconds = Math.floor(Date.now() / 1000);
   const header = toBase64Url({ alg: 'HS256', typ: 'JWT' });
-  const payload = toBase64Url({
+  const claims: Record<string, unknown> = {
     sub: overrides.sub ?? '11111111-1111-1111-1111-111111111111',
     iat: overrides.iat ?? nowSeconds,
     exp: overrides.exp ?? nowSeconds + 1800,
-  });
+  };
+  if (overrides.is_admin !== undefined) {
+    claims.is_admin = overrides.is_admin;
+  }
+  const payload = toBase64Url(claims);
   return `${header}.${payload}.test-signature`;
 }
 

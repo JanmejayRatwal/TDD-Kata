@@ -144,3 +144,85 @@ def test_login_jwt_rejects_expired_token(
             )
     finally:
         db_session.rollback()
+
+
+def test_login_jwt_sets_is_admin_claim_from_admin_emails(
+    client: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JWT_SECRET_KEY", _TEST_JWT_SECRET)
+    monkeypatch.setenv("ADMIN_EMAILS", "Admin@Example.com, ops@example.com")
+
+    try:
+        _, admin_token = _register_and_login(client, email="admin@example.com")
+        admin_claims = _verify_hs256_jwt(admin_token, _TEST_JWT_SECRET)
+        assert admin_claims.get("is_admin") is True
+
+        _, user_token = _register_and_login(client, email="normal.user@example.com")
+        user_claims = _verify_hs256_jwt(user_token, _TEST_JWT_SECRET)
+        assert user_claims.get("is_admin") is False
+    finally:
+        db_session.rollback()
+
+
+def test_client_supplied_is_admin_cannot_grant_admin_jwt_or_privileges(
+    client: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JWT_SECRET_KEY", _TEST_JWT_SECRET)
+    monkeypatch.setenv("ADMIN_EMAILS", "real.admin@example.com")
+
+    try:
+        register_response = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Normal User",
+                "email": "attacker@example.com",
+                "password": "StrongPassword123!",
+                "is_admin": True,
+                "role": "admin",
+            },
+        )
+        assert register_response.status_code == 201
+
+        login_response = client.post(
+            "/api/auth/login",
+            json={
+                "email": "attacker@example.com",
+                "password": "StrongPassword123!",
+                "is_admin": True,
+                "role": "admin",
+            },
+        )
+        assert login_response.status_code == 200
+        token = login_response.json()["access_token"]
+        claims = _verify_hs256_jwt(token, _TEST_JWT_SECRET)
+        assert claims.get("is_admin") is False
+
+        # Even if a client crafts a token with is_admin=True signed with the secret,
+        # require_admin still enforces ADMIN_EMAILS against the DB user's email.
+        from app.security import create_access_token
+        import uuid
+
+        forged_claims_token = create_access_token(
+            uuid.UUID(str(claims["sub"])),
+            is_admin=True,
+        )
+        create_event_response = client.post(
+            "/api/events",
+            headers={"Authorization": f"Bearer {forged_claims_token}"},
+            json={
+                "code": "FORGE-1",
+                "name": "Forged Admin Event",
+                "venue": "Main Hall",
+                "category": "Tech",
+                "date_time": "2027-06-15T18:30:00Z",
+                "ticket_price": 10.0,
+                "available_seats": 10,
+            },
+        )
+        assert create_event_response.status_code == 403
+    finally:
+        db_session.rollback()

@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { clearStoredToken, setStoredToken } from '../api/client';
-import { getValidStoredToken, isValidJwtToken } from './token';
+import { getValidStoredToken, isAdminJwtToken, isValidJwtToken } from './token';
 
 export interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   login: (token: string) => void;
   logout: () => void;
 }
@@ -25,15 +26,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const isAuthenticated = isValidJwtToken(token);
+  const isAdmin = isAuthenticated && isAdminJwtToken(token);
 
   const value = useMemo(
     () => ({
       token: isAuthenticated ? token : null,
       isAuthenticated,
+      isAdmin,
       login,
       logout,
     }),
-    [token, isAuthenticated, login, logout],
+    [token, isAuthenticated, isAdmin, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
