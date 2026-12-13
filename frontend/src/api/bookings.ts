@@ -1,9 +1,5 @@
-import { apiRequest } from './client';
+import { apiRequest, isRecord } from './client';
 import type { BookingCreatePayload, BookingResponse } from './types';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** Validates that a decoded JSON entry conforms to the backend BookingRead schema. */
 export function isValidBooking(value: unknown): value is BookingResponse {

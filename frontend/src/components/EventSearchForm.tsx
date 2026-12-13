@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { EventSearchParams } from '../api/types';
+import { ErrorAlert } from './ErrorAlert';
 
 export interface EventSearchFormProps {
   isSearching: boolean;
@@ -207,14 +208,7 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
         </div>
       </div>
 
-      {validationError && (
-        <div
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
-        >
-          {validationError}
-        </div>
-      )}
+      <ErrorAlert message={validationError} className="mt-4" />
     </form>
   );
 }

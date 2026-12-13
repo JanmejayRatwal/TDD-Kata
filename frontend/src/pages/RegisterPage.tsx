@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerUser } from '../api/auth';
+import { ErrorAlert } from '../components/ErrorAlert';
 import { getErrorMessage } from '../utils/errors';
 
 const EMAIL_PATTERN = /^[^@\s]+@([^@\s.]+\.)+[^@\s.]+$/;
@@ -79,14 +80,7 @@ export function RegisterPage() {
           </p>
         </header>
 
-        {submitError && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {submitError}
-          </div>
-        )}
+        <ErrorAlert message={submitError} className="mb-4" />
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>

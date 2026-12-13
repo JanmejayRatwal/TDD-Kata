@@ -51,6 +51,28 @@ export interface ApiRequestOptions extends RequestInit {
   auth?: boolean;
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isValidationErrorArray(value: unknown): value is FastAPIValidationErrorItem[] {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => isRecord(item) && typeof item.msg === 'string')
+  );
+}
+
+function extractApiErrorDetail(payload: unknown): ApiErrorDetail | undefined {
+  if (!isRecord(payload) || !('detail' in payload)) {
+    return undefined;
+  }
+  const { detail } = payload;
+  if (typeof detail === 'string' || isValidationErrorArray(detail)) {
+    return detail;
+  }
+  return undefined;
+}
+
 /**
  * Thin fetch wrapper configured with the backend base URL, JSON headers,
  * Bearer token injection, and FastAPI error normalization.
@@ -79,9 +101,10 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   if (!response.ok) {
     let detail: ApiErrorDetail = response.statusText || `HTTP ${response.status}`;
     try {
-      const payload = (await response.json()) as { detail?: ApiErrorDetail };
-      if (payload && payload.detail !== undefined) {
-        detail = payload.detail;
+      const payload: unknown = await response.json();
+      const parsedDetail = extractApiErrorDetail(payload);
+      if (parsedDetail !== undefined) {
+        detail = parsedDetail;
       }
     } catch {
       // Fall back to HTTP status text when the error body is not JSON.

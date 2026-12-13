@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { bookEventTickets } from '../api/bookings';
-import { ApiError } from '../api/client';
 import { fetchUpcomingEvents } from '../api/events';
 import type { BookingResponse, EventResponse } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
 import { AppHeader } from '../components/AppHeader';
-import { getErrorMessage } from '../utils/errors';
+import { ErrorAlert } from '../components/ErrorAlert';
+import { useApiErrorHandler } from '../hooks/useApiErrorHandler';
 import { formatCurrency, formatUtcDateTime } from '../utils/formatters';
 
 export function BookEventPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { handleApiError } = useApiErrorHandler();
 
   const [event, setEvent] = useState<EventResponse | null>(null);
   const [isLoadingEvent, setIsLoadingEvent] = useState(true);
@@ -22,18 +20,6 @@ export function BookEventPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<BookingResponse | null>(null);
-
-  const handleUnauthorized = useCallback(
-    (error: unknown): boolean => {
-      if (error instanceof ApiError && error.status === 401) {
-        logout();
-        navigate('/login', { replace: true });
-        return true;
-      }
-      return false;
-    },
-    [logout, navigate],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -54,8 +40,11 @@ export function BookEventPage() {
           setEvent(matched);
         }
       } catch (error) {
-        if (!cancelled && !handleUnauthorized(error)) {
-          setLoadError(getErrorMessage(error, 'Unable to load event details.'));
+        if (!cancelled) {
+          const message = handleApiError(error, 'Unable to load event details.');
+          if (message !== null) {
+            setLoadError(message);
+          }
         }
       } finally {
         if (!cancelled) {
@@ -68,7 +57,7 @@ export function BookEventPage() {
     return () => {
       cancelled = true;
     };
-  }, [eventId, handleUnauthorized]);
+  }, [eventId, handleApiError]);
 
   function validateQuantity(rawValue: string, availableSeats: number): number | null {
     const trimmed = rawValue.trim();
@@ -118,8 +107,9 @@ export function BookEventPage() {
         prev ? { ...prev, available_seats: prev.available_seats - booking.tickets } : prev,
       );
     } catch (error) {
-      if (!handleUnauthorized(error)) {
-        setSubmitError(getErrorMessage(error, 'Failed to book tickets. Please try again.'));
+      const message = handleApiError(error, 'Failed to book tickets. Please try again.');
+      if (message !== null) {
+        setSubmitError(message);
       }
     } finally {
       setIsSubmitting(false);
@@ -136,14 +126,7 @@ export function BookEventPage() {
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         {isLoadingEvent && <p className="text-sm font-medium text-slate-600">Loading event...</p>}
 
-        {!isLoadingEvent && loadError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {loadError}
-          </div>
-        )}
+        {!isLoadingEvent && <ErrorAlert message={loadError} />}
 
         {!isLoadingEvent && event && (
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -179,14 +162,7 @@ export function BookEventPage() {
               </div>
             </dl>
 
-            {submitError && (
-              <div
-                role="alert"
-                className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-              >
-                {submitError}
-              </div>
-            )}
+            <ErrorAlert message={submitError} className="mt-5" />
 
             {confirmation && (
               <div

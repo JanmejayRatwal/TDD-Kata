@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { cancelBooking, fetchMyBookings } from '../api/bookings';
 import { ApiError } from '../api/client';
 import { fetchUpcomingEvents } from '../api/events';
 import type { BookingResponse, EventResponse } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
 import { AppHeader } from '../components/AppHeader';
-import { getErrorMessage } from '../utils/errors';
+import { ErrorAlert } from '../components/ErrorAlert';
+import { useApiErrorHandler } from '../hooks/useApiErrorHandler';
 import { formatCurrency, formatUtcDateTime } from '../utils/formatters';
 
 export function MyBookingsPage() {
-  const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { handleApiError } = useApiErrorHandler();
 
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [eventsById, setEventsById] = useState<Record<string, EventResponse>>({});
@@ -19,18 +17,6 @@ export function MyBookingsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
-
-  const handleUnauthorized = useCallback(
-    (error: unknown): boolean => {
-      if (error instanceof ApiError && error.status === 401) {
-        logout();
-        navigate('/login', { replace: true });
-        return true;
-      }
-      return false;
-    },
-    [logout, navigate],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -61,8 +47,11 @@ export function MyBookingsPage() {
         setEventsById(lookup);
         setBookings(bookingList);
       } catch (error) {
-        if (!cancelled && !handleUnauthorized(error)) {
-          setErrorMessage(getErrorMessage(error, 'Unable to load bookings.'));
+        if (!cancelled) {
+          const message = handleApiError(error, 'Unable to load bookings.');
+          if (message !== null) {
+            setErrorMessage(message);
+          }
         }
       } finally {
         if (!cancelled) {
@@ -75,7 +64,7 @@ export function MyBookingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [handleUnauthorized]);
+  }, [handleApiError]);
 
   async function handleCancelBooking(bookingId: string) {
     if (cancellingBookingId !== null) {
@@ -90,8 +79,9 @@ export function MyBookingsPage() {
         prev.map((item) => (item.id === bookingId ? updated : item)),
       );
     } catch (error) {
-      if (!handleUnauthorized(error)) {
-        setCancelError(getErrorMessage(error, 'Unable to cancel booking. Please try again.'));
+      const message = handleApiError(error, 'Unable to cancel booking. Please try again.');
+      if (message !== null) {
+        setCancelError(message);
       }
     } finally {
       setCancellingBookingId(null);
@@ -108,23 +98,8 @@ export function MyBookingsPage() {
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         {isLoading && <p className="text-sm font-medium text-slate-600">Loading bookings...</p>}
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {errorMessage}
-          </div>
-        )}
-
-        {cancelError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {cancelError}
-          </div>
-        )}
+        <ErrorAlert message={errorMessage} />
+        <ErrorAlert message={cancelError} />
 
         {!isLoading && !errorMessage && bookings.length === 0 && (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">

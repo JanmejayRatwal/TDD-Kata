@@ -1,14 +1,10 @@
-import { apiRequest } from './client';
+import { apiRequest, isRecord } from './client';
 import type {
   AddSeatsPayload,
   EventResponse,
   EventSearchParams,
   EventWritePayload,
 } from './types';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** Validates that a decoded JSON entry conforms to the backend EventRead schema. */
 export function isValidEvent(value: unknown): value is EventResponse {

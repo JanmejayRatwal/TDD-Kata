@@ -1,34 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client';
 import { fetchUpcomingEvents, searchEvents } from '../api/events';
 import type { EventResponse, EventSearchParams } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
 import { AppHeader } from '../components/AppHeader';
+import { ErrorAlert } from '../components/ErrorAlert';
 import { EventCard } from '../components/EventCard';
 import { EventSearchForm } from '../components/EventSearchForm';
-import { getErrorMessage } from '../utils/errors';
+import { useApiErrorHandler } from '../hooks/useApiErrorHandler';
 
 export function EventsDashboardPage() {
-  const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { handleApiError } = useApiErrorHandler();
   const [events, setEvents] = useState<EventResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const handleRequestError = useCallback(
-    (error: unknown, fallback: string) => {
-      if (error instanceof ApiError && error.status === 401) {
-        logout();
-        navigate('/login', { replace: true });
-        return;
-      }
-      setErrorMessage(getErrorMessage(error, fallback));
-    },
-    [logout, navigate],
-  );
 
   const loadUpcomingEvents = useCallback(
     async (isCancelled?: () => boolean) => {
@@ -42,7 +27,10 @@ export function EventsDashboardPage() {
         }
       } catch (error) {
         if (!isCancelled?.()) {
-          handleRequestError(error, 'Failed to load events.');
+          const message = handleApiError(error, 'Failed to load events.');
+          if (message !== null) {
+            setErrorMessage(message);
+          }
         }
       } finally {
         if (!isCancelled?.()) {
@@ -50,7 +38,7 @@ export function EventsDashboardPage() {
         }
       }
     },
-    [handleRequestError],
+    [handleApiError],
   );
 
   useEffect(() => {
@@ -69,7 +57,10 @@ export function EventsDashboardPage() {
       const results = await searchEvents(params);
       setEvents(results);
     } catch (error) {
-      handleRequestError(error, 'Failed to search events.');
+      const message = handleApiError(error, 'Failed to search events.');
+      if (message !== null) {
+        setErrorMessage(message);
+      }
     } finally {
       setIsSearching(false);
     }
@@ -93,14 +84,7 @@ export function EventsDashboardPage() {
           onClear={handleClearFilters}
         />
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {errorMessage}
-          </div>
-        )}
+        <ErrorAlert message={errorMessage} />
 
         {(isLoading || isSearching) && (
           <p className="text-sm font-medium text-slate-600">
