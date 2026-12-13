@@ -3,7 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { ACCESS_TOKEN_STORAGE_KEY } from '../api/client';
-import type { EventResponse } from '../api/types';
+import type { BookingResponse, EventResponse } from '../api/types';
 
 function LocationDisplay() {
   const location = useLocation();
@@ -64,6 +64,37 @@ export function mockJsonResponse(status: number, body: unknown): Response {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+export function mockNoContentResponse(): Response {
+  return new Response(null, { status: 204 });
+}
+
+export function makeBooking(overrides: Partial<BookingResponse> = {}): BookingResponse {
+  return {
+    id: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+    user_id: '11111111-1111-1111-1111-111111111111',
+    event_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    tickets: 2,
+    total_price: 199,
+    status: 'confirmed',
+    created_at: '2026-12-13T10:00:00Z',
+    ...overrides,
+  };
+}
+
+export function makeSampleBookings(): BookingResponse[] {
+  return [
+    makeBooking(),
+    makeBooking({
+      id: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+      event_id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      tickets: 1,
+      total_price: 45,
+      status: 'cancelled',
+      created_at: '2026-12-12T15:30:00Z',
+    }),
+  ];
 }
 
 export function makeEvent(overrides: Partial<EventResponse> = {}): EventResponse {
