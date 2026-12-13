@@ -2,7 +2,21 @@ import { Link } from 'react-router-dom';
 import type { EventResponse } from '../api/types';
 import { formatCurrency, formatUtcDateTime } from '../utils/formatters';
 
+function getDisabledBookingLabel(event: EventResponse): 'Booking Closed' | 'Sold Out' | null {
+  const startTimeMs = Date.parse(event.date_time);
+  // Past/started status takes precedence over sold-out status when both apply.
+  if (Number.isNaN(startTimeMs) || startTimeMs <= Date.now()) {
+    return 'Booking Closed';
+  }
+  if (event.available_seats <= 0) {
+    return 'Sold Out';
+  }
+  return null;
+}
+
 export function EventCard({ event }: { event: EventResponse }) {
+  const disabledLabel = getDisabledBookingLabel(event);
+
   return (
     <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div>
@@ -38,12 +52,22 @@ export function EventCard({ event }: { event: EventResponse }) {
       </div>
 
       <div className="mt-5">
-        <Link
-          to={`/events/${event.id}/book`}
-          className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-        >
-          Book Tickets
-        </Link>
+        {disabledLabel ? (
+          <button
+            type="button"
+            disabled
+            className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-500"
+          >
+            {disabledLabel}
+          </button>
+        ) : (
+          <Link
+            to={`/events/${event.id}/book`}
+            className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            Book Tickets
+          </Link>
+        )}
       </div>
     </article>
   );
