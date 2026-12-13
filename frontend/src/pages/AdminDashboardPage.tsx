@@ -16,6 +16,7 @@ import {
 } from '../components/AdminEventForm';
 import { AppHeader } from '../components/AppHeader';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { LoadingState } from '../components/LoadingState';
 import { useApiErrorHandler } from '../hooks/useApiErrorHandler';
 import { formatCurrency, formatUtcDateTime } from '../utils/formatters';
 
@@ -201,19 +202,19 @@ export function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f6f5f1]">
       <AppHeader
         title="Admin Event Management"
-        subtitle="Create, update, expand seat capacity, and delete upcoming events."
+        subtitle="Create new events, modify schedules and pricing, expand seat capacity, or retire listings."
       />
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+      <main className="relative z-10 mx-auto -mt-6 max-w-6xl space-y-6 px-4 pb-12 sm:px-6">
         <ErrorAlert message={errorMessage} />
 
         {statusMessage && (
           <div
             role="status"
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+            className="rounded-xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-sm font-medium text-emerald-800 shadow-xs"
           >
             {statusMessage}
           </div>
@@ -239,13 +240,24 @@ export function AdminDashboardPage() {
         )}
 
         <section aria-label="Managed events" className="space-y-4">
-          <h2 className="text-lg font-semibold text-slate-900">Manage Upcoming Events</h2>
+          <div className="flex items-center justify-between pt-2">
+            <h2 className="text-lg font-bold tracking-tight text-slate-950">
+              Manage Upcoming Events
+            </h2>
+            {!isLoading && (
+              <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase tabular-nums">
+                {events.length} {events.length === 1 ? 'listing' : 'listings'}
+              </span>
+            )}
+          </div>
 
-          {isLoading && <p className="text-sm font-medium text-slate-600">Loading events...</p>}
+          {isLoading && <LoadingState message="Loading events..." />}
 
           {!isLoading && events.length === 0 && (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
-              No upcoming events found. Create one above to get started.
+            <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center shadow-xs">
+              <p className="text-sm font-semibold text-slate-700">
+                No upcoming events found. Create one above to get started.
+              </p>
             </div>
           )}
 
@@ -253,34 +265,37 @@ export function AdminDashboardPage() {
             events.map((item) => (
               <article
                 key={item.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-semibold text-slate-900">{item.name}</h3>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600">
+                      <h3 className="text-base font-bold text-slate-950">{item.name}</h3>
+                      <span className="rounded-md bg-stone-100 px-2 py-0.5 text-xs font-mono text-slate-600 ring-1 ring-inset ring-stone-200">
                         {item.code}
                       </span>
-                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/70">
                         {item.category}
                       </span>
                     </div>
                     <p className="text-sm text-slate-600">
                       {item.venue} · {formatUtcDateTime(item.date_time)} ·{' '}
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-bold text-slate-900 tabular-nums">
                         {formatCurrency(item.ticket_price)}
                       </span>{' '}
-                      · <span>{item.available_seats} seats available</span>
+                      ·{' '}
+                      <span className="font-semibold text-emerald-700 tabular-nums">
+                        {item.available_seats} seats available
+                      </span>
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-end gap-3">
+                  <div className="flex flex-wrap items-end gap-2.5">
                     <div className="flex items-end gap-2">
                       <div>
                         <label
                           htmlFor={`add-seats-${item.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-[11px] font-semibold tracking-wider text-slate-500 uppercase"
                         >
                           Seats to add
                         </label>
@@ -292,14 +307,14 @@ export function AdminDashboardPage() {
                           onChange={(e) =>
                             setSeatInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
-                          className="mt-1 w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-900"
+                          className="mt-1 h-9 w-24 rounded-lg border border-stone-300 bg-[#fafaf8] px-2.5 text-sm text-slate-900 tabular-nums focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
                         />
                       </div>
                       <button
                         type="button"
                         disabled={addingSeatsEventId !== null}
                         onClick={() => void handleAddSeats(item.id)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="h-9 rounded-lg border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Add Seats
                       </button>
@@ -308,7 +323,7 @@ export function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => startEditing(item)}
-                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+                      className="h-9 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
                     >
                       Edit
                     </button>
@@ -316,7 +331,7 @@ export function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteEventId(item.id)}
-                      className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100"
+                      className="h-9 rounded-lg border border-red-200 bg-red-50 px-3.5 text-sm font-semibold text-red-700 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
                     >
                       Delete
                     </button>
@@ -327,22 +342,24 @@ export function AdminDashboardPage() {
                   <div
                     role="dialog"
                     aria-label="Confirm event deletion"
-                    className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm text-red-900"
                   >
-                    <span>Are you sure you want to delete &ldquo;{item.name}&rdquo;?</span>
+                    <span className="font-medium">
+                      Are you sure you want to delete &ldquo;{item.name}&rdquo;?
+                    </span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         disabled={deletingEventId !== null}
                         onClick={() => void handleConfirmDelete(item.id)}
-                        className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        className="h-9 rounded-lg bg-red-600 px-3.5 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-60"
                       >
                         {deletingEventId === item.id ? 'Deleting...' : 'Confirm Delete'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteEventId(null)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        className="h-9 rounded-lg border border-stone-300 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
                       >
                         Cancel
                       </button>

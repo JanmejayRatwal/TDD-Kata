@@ -28,6 +28,9 @@ const INITIAL_FILTERS: FilterState = {
   maxPrice: '',
 };
 
+const FIELD_CLASS =
+  'mt-1.5 h-10 w-full rounded-lg border border-stone-300 bg-[#fafaf8] px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20';
+
 function validateFilters(filters: FilterState): string | null {
   if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
     return 'Invalid date range: start date must not be later than end date.';
@@ -90,11 +93,18 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-lg shadow-slate-900/5 sm:p-6"
     >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+        <h2 className="text-xs font-bold tracking-[0.08em] text-slate-800 uppercase">
+          Search &amp; Filter
+        </h2>
+        <span className="text-xs text-slate-500">Filter by venue, category, dates, or budget</span>
+      </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label htmlFor="search-name" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="search-name" className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             Event Name
           </label>
           <input
@@ -103,12 +113,12 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             value={filters.name}
             onChange={(e) => updateField('name', e.target.value)}
             placeholder="Search by name"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            className={FIELD_CLASS}
           />
         </div>
 
         <div>
-          <label htmlFor="search-venue" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="search-venue" className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             Venue
           </label>
           <input
@@ -117,12 +127,12 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             value={filters.venue}
             onChange={(e) => updateField('venue', e.target.value)}
             placeholder="Filter by venue"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            className={FIELD_CLASS}
           />
         </div>
 
         <div>
-          <label htmlFor="search-category" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="search-category" className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             Category
           </label>
           <input
@@ -130,13 +140,13 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             type="text"
             value={filters.category}
             onChange={(e) => updateField('category', e.target.value)}
-            placeholder="e.g. Concert, Conference"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            placeholder="Concert, Conference..."
+            className={FIELD_CLASS}
           />
         </div>
 
         <div>
-          <label htmlFor="search-start-date" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="search-start-date" className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             Start Date
           </label>
           <input
@@ -144,12 +154,12 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             type="date"
             value={filters.startDate}
             onChange={(e) => updateField('startDate', e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            className={FIELD_CLASS}
           />
         </div>
 
         <div>
-          <label htmlFor="search-end-date" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="search-end-date" className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             End Date
           </label>
           <input
@@ -157,12 +167,12 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             type="date"
             value={filters.endDate}
             onChange={(e) => updateField('endDate', e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            className={FIELD_CLASS}
           />
         </div>
 
         <div>
-          <label htmlFor="search-min-price" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="search-min-price" className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             Minimum Price
           </label>
           <input
@@ -171,12 +181,13 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             step="0.01"
             value={filters.minPrice}
             onChange={(e) => updateField('minPrice', e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            placeholder="0.00"
+            className={`${FIELD_CLASS} tabular-nums`}
           />
         </div>
 
         <div>
-          <label htmlFor="search-max-price" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="search-max-price" className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             Maximum Price
           </label>
           <input
@@ -185,15 +196,16 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             step="0.01"
             value={filters.maxPrice}
             onChange={(e) => updateField('maxPrice', e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            placeholder="Any"
+            className={`${FIELD_CLASS} tabular-nums`}
           />
         </div>
 
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <button
             type="submit"
             disabled={isSearching}
-            className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-10 flex-1 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Search
           </button>
@@ -201,7 +213,7 @@ export function EventSearchForm({ isSearching, onSearch, onClear }: EventSearchF
             type="button"
             onClick={handleClear}
             disabled={isSearching}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-10 rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Clear Filters
           </button>

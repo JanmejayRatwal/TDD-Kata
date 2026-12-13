@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { loginUser } from '../api/auth';
 import { useAuth } from '../auth/AuthContext';
+import { AuthSplitLayout } from '../components/AuthSplitLayout';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { PasswordInput } from '../components/PasswordInput';
 import { getErrorMessage } from '../utils/errors';
 
 interface LoginFieldErrors {
@@ -56,72 +58,66 @@ export function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-12 flex items-center justify-center">
-      <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">Sign In</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Access upcoming events and manage your bookings.
-          </p>
-        </header>
-
-        <ErrorAlert message={submitError} className="mb-4" />
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.email)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-            />
-            {fieldErrors.email && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.password)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-            />
-            {fieldErrors.password && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSubmitting ? 'Logging in...' : 'Log in'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
+    <AuthSplitLayout
+      title="Sign In"
+      subtitle="Access upcoming events and manage your bookings."
+      footer={
+        <>
           Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-medium text-indigo-600 hover:text-indigo-700">
+          <Link
+            to="/register"
+            className="font-semibold text-indigo-600 hover:text-indigo-700 focus-visible:outline-none focus-visible:underline"
+          >
             Register
           </Link>
-        </p>
-      </section>
-    </main>
+        </>
+      }
+    >
+      <ErrorAlert message={submitError} className="mb-5" />
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div>
+          <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
+            Email
+          </label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.email)}
+            placeholder="you@example.com"
+            className={`mt-1.5 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+              fieldErrors.email
+                ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                : 'border-slate-300 focus:border-indigo-600 focus:ring-indigo-600/20'
+            }`}
+          />
+          {fieldErrors.email && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{fieldErrors.email}</p>
+          )}
+        </div>
+
+        <PasswordInput
+          id="login-password"
+          name="password"
+          label="Password"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          error={fieldErrors.password}
+        />
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? 'Logging in...' : 'Log in'}
+        </button>
+      </form>
+    </AuthSplitLayout>
   );
 }

@@ -5,6 +5,7 @@ import { AppHeader } from '../components/AppHeader';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { EventCard } from '../components/EventCard';
 import { EventSearchForm } from '../components/EventSearchForm';
+import { LoadingState } from '../components/LoadingState';
 import { useApiErrorHandler } from '../hooks/useApiErrorHandler';
 
 export function EventsDashboardPage() {
@@ -70,14 +71,21 @@ export function EventsDashboardPage() {
     void loadUpcomingEvents();
   }
 
+  const gridClassName =
+    events.length === 1
+      ? 'grid grid-cols-1 gap-6'
+      : events.length === 2
+        ? 'grid grid-cols-1 gap-6 md:grid-cols-2'
+        : 'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3';
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f6f5f1]">
       <AppHeader
         title="Upcoming Events"
-        subtitle="Browse and filter available events to book your tickets."
+        subtitle="Discover live concerts, conferences, and curated workshops with instant seat booking."
       />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <main className="relative z-10 mx-auto -mt-6 max-w-6xl space-y-6 px-4 pb-12 sm:px-6">
         <EventSearchForm
           isSearching={isSearching}
           onSearch={handleSearch}
@@ -87,27 +95,40 @@ export function EventsDashboardPage() {
         <ErrorAlert message={errorMessage} />
 
         {(isLoading || isSearching) && (
-          <p className="text-sm font-medium text-slate-600">
-            {isSearching ? 'Searching events...' : 'Loading events...'}
-          </p>
+          <LoadingState message={isSearching ? 'Searching events...' : 'Loading events...'} />
         )}
 
         {!isLoading && !isSearching && !errorMessage && events.length === 0 && (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
-            {hasSearched
-              ? 'No matching events found. Try adjusting your search filters.'
-              : 'No upcoming events are currently available.'}
+          <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center shadow-xs">
+            <p className="text-base font-semibold text-slate-800">
+              {hasSearched
+                ? 'No matching events found. Try adjusting your search filters.'
+                : 'No upcoming events are currently available.'}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              {hasSearched
+                ? 'Clear your active filters to return to the full upcoming lineup.'
+                : 'Check back soon for newly announced dates and venues.'}
+            </p>
           </div>
         )}
 
         {!isLoading && !isSearching && events.length > 0 && (
-          <section
-            aria-label="Event results"
-            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
-          >
-            {events.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
+          <section aria-label="Event results" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase tabular-nums">
+                Showing {events.length} {events.length === 1 ? 'event' : 'events'}
+              </p>
+            </div>
+            <div className={gridClassName}>
+              {events.map((event) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  featured={events.length === 1}
+                />
+              ))}
+            </div>
           </section>
         )}
       </main>

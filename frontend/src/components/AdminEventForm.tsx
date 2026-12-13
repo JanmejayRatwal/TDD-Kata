@@ -86,7 +86,7 @@ export interface AdminEventFormProps {
 }
 
 const INPUT_CLASS =
-  'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20';
+  'mt-1.5 h-10 w-full rounded-lg border border-stone-300 bg-[#fafaf8] px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20';
 
 /**
  * Shared create/edit event form used in AdminDashboardPage to avoid duplicating
@@ -118,21 +118,30 @@ export function AdminEventForm({
 
   return (
     <section
-      className={`rounded-xl border bg-white p-6 shadow-sm ${
-        isEdit ? 'border-indigo-200' : 'border-slate-200'
+      className={`overflow-hidden rounded-2xl border bg-white shadow-lg shadow-slate-900/5 ${
+        isEdit ? 'border-indigo-400 ring-2 ring-indigo-500/15' : 'border-stone-200/90'
       }`}
     >
-      <h2 className="text-lg font-semibold text-slate-900">
-        {isEdit ? 'Edit Event' : 'Create New Event'}
-      </h2>
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 ${
+          isEdit ? 'bg-indigo-600 text-white' : 'bg-[#0b1020] text-white'
+        }`}
+      >
+        <h2 className="text-sm font-semibold tracking-wide uppercase">
+          {isEdit ? 'Edit Event' : 'Create New Event'}
+        </h2>
+        <span className="text-xs text-white/80">
+          {isEdit ? 'Update live event details' : 'Publish a new bookable event'}
+        </span>
+      </div>
 
       <form
         onSubmit={onSubmit}
         noValidate
-        className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4"
       >
         <div>
-          <label htmlFor={`${idPrefix}-code`} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={`${idPrefix}-code`} className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             {`${labelPrefix}Event Code`}
           </label>
           <input
@@ -145,7 +154,7 @@ export function AdminEventForm({
         </div>
 
         <div>
-          <label htmlFor={`${idPrefix}-name`} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={`${idPrefix}-name`} className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             {`${labelPrefix}Event Name`}
           </label>
           <input
@@ -158,7 +167,7 @@ export function AdminEventForm({
         </div>
 
         <div>
-          <label htmlFor={`${idPrefix}-venue`} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={`${idPrefix}-venue`} className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             {`${labelPrefix}Venue`}
           </label>
           <input
@@ -173,7 +182,7 @@ export function AdminEventForm({
         <div>
           <label
             htmlFor={`${idPrefix}-category`}
-            className="block text-sm font-medium text-slate-700"
+            className="block text-xs font-semibold tracking-wide text-slate-600 uppercase"
           >
             {`${labelPrefix}Category`}
           </label>
@@ -189,7 +198,7 @@ export function AdminEventForm({
         <div>
           <label
             htmlFor={`${idPrefix}-datetime`}
-            className="block text-sm font-medium text-slate-700"
+            className="block text-xs font-semibold tracking-wide text-slate-600 uppercase"
           >
             {`${labelPrefix}Date & Time`}
           </label>
@@ -203,7 +212,7 @@ export function AdminEventForm({
         </div>
 
         <div>
-          <label htmlFor={`${idPrefix}-price`} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={`${idPrefix}-price`} className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             {`${labelPrefix}Ticket Price`}
           </label>
           <input
@@ -212,12 +221,12 @@ export function AdminEventForm({
             step="0.01"
             value={value.ticketPrice}
             onChange={(e) => updateField('ticketPrice', e.target.value)}
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} tabular-nums`}
           />
         </div>
 
         <div>
-          <label htmlFor={`${idPrefix}-seats`} className="block text-sm font-medium text-slate-700">
+          <label htmlFor={`${idPrefix}-seats`} className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             {`${labelPrefix}Available Seats`}
           </label>
           <input
@@ -226,15 +235,15 @@ export function AdminEventForm({
             step="1"
             value={value.availableSeats}
             onChange={(e) => updateField('availableSeats', e.target.value)}
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} tabular-nums`}
           />
         </div>
 
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-10 flex-1 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitLabel}
           </button>
@@ -242,7 +251,7 @@ export function AdminEventForm({
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="h-10 rounded-lg border border-stone-300 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
             >
               Cancel Edit
             </button>

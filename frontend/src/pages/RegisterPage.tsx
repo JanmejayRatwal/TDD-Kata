@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerUser } from '../api/auth';
+import { AuthSplitLayout } from '../components/AuthSplitLayout';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { PasswordInput } from '../components/PasswordInput';
 import { getErrorMessage } from '../utils/errors';
 
 const EMAIL_PATTERN = /^[^@\s]+@([^@\s.]+\.)+[^@\s.]+$/;
@@ -71,91 +73,90 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-12 flex items-center justify-center">
-      <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">Create Account</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Sign up to browse and book upcoming events.
-          </p>
-        </header>
-
-        <ErrorAlert message={submitError} className="mb-4" />
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div>
-            <label htmlFor="register-name" className="block text-sm font-medium text-slate-700">
-              Name
-            </label>
-            <input
-              id="register-name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.name)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-            />
-            {fieldErrors.name && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="register-email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="register-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.email)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-            />
-            {fieldErrors.email && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="register-password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="register-password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.password)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-            />
-            {fieldErrors.password && (
-              <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSubmitting ? 'Registering...' : 'Register'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
+    <AuthSplitLayout
+      title="Create Account"
+      subtitle="Sign up to browse and book upcoming events."
+      footer={
+        <>
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">
+          <Link
+            to="/login"
+            className="font-semibold text-indigo-600 hover:text-indigo-700 focus-visible:outline-none focus-visible:underline"
+          >
             Log in
           </Link>
-        </p>
-      </section>
-    </main>
+        </>
+      }
+    >
+      <ErrorAlert message={submitError} className="mb-5" />
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div>
+          <label htmlFor="register-name" className="block text-sm font-medium text-slate-700">
+            Name
+          </label>
+          <input
+            id="register-name"
+            name="name"
+            type="text"
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.name)}
+            placeholder="Jane Doe"
+            className={`mt-1.5 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+              fieldErrors.name
+                ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                : 'border-slate-300 focus:border-indigo-600 focus:ring-indigo-600/20'
+            }`}
+          />
+          {fieldErrors.name && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{fieldErrors.name}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="register-email" className="block text-sm font-medium text-slate-700">
+            Email
+          </label>
+          <input
+            id="register-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.email)}
+            placeholder="you@example.com"
+            className={`mt-1.5 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+              fieldErrors.email
+                ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                : 'border-slate-300 focus:border-indigo-600 focus:ring-indigo-600/20'
+            }`}
+          />
+          {fieldErrors.email && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{fieldErrors.email}</p>
+          )}
+        </div>
+
+        <PasswordInput
+          id="register-password"
+          name="password"
+          label="Password"
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+          error={fieldErrors.password}
+        />
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? 'Registering...' : 'Register'}
+        </button>
+      </form>
+    </AuthSplitLayout>
   );
 }
